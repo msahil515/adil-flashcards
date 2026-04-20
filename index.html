@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d1117">
+<title>Adil, Upskill Flashcards</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1f252d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #f0b429;
+    --accent-dim: #a8812b;
+    --good: #3fb950;
+    --bad: #f85149;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'SF Pro Text', sans-serif;
+    min-height: 100vh;
+    overscroll-behavior: none;
+  }
+  .app {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  header {
+    text-align: center;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: 18px;
+    margin: 0 0 4px 0;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .subtitle {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .deck-picker {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 16px;
+  }
+  .deck-picker label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  select {
+    width: 100%;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path fill='%238b949e' d='M2 4l4 4 4-4z'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+  .progress {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .progress-bar {
+    height: 4px;
+    background: var(--panel);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+  .card-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 1000px;
+    margin-bottom: 20px;
+    min-height: 280px;
+  }
+  .card {
+    width: 100%;
+    min-height: 280px;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+  .card.flipped {
+    transform: rotateY(180deg);
+  }
+  .card-face {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    min-height: 280px;
+  }
+  .card-face.back {
+    transform: rotateY(180deg);
+    background: var(--panel-2);
+    border-color: var(--accent-dim);
+  }
+  .card-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .card-label.back { color: var(--accent); }
+  .card-content {
+    font-size: 17px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  .card-hint {
+    font-size: 11px;
+    color: var(--muted);
+    position: absolute;
+    bottom: 14px;
+    left: 0; right: 0;
+    text-align: center;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .controls.three { grid-template-columns: 1fr 1fr 1fr; }
+  button {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 15px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-weight: 500;
+  }
+  button:hover:not(:disabled) {
+    background: var(--panel-2);
+    border-color: var(--accent-dim);
+  }
+  button:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .btn-good { border-color: var(--good); color: var(--good); }
+  .btn-good:hover:not(:disabled) { background: rgba(63, 185, 80, 0.1); }
+  .btn-bad { border-color: var(--bad); color: var(--bad); }
+  .btn-bad:hover:not(:disabled) { background: rgba(248, 81, 73, 0.1); }
+  .btn-primary { border-color: var(--accent-dim); color: var(--accent); }
+  .btn-primary:hover:not(:disabled) { background: rgba(240, 180, 41, 0.1); }
+  .shuffle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .shuffle-row button {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .stats {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 12px;
+    padding: 10px;
+    background: var(--panel);
+    border-radius: 6px;
+  }
+  .stats .good { color: var(--good); }
+  .stats .bad { color: var(--bad); }
+  footer {
+    text-align: center;
+    font-size: 10px;
+    color: var(--muted);
+    padding: 16px 0 8px 0;
+    margin-top: auto;
+  }
+  @media (max-width: 400px) {
+    .card-content { font-size: 15px; }
+    button { padding: 12px; font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Adil, Upskill Flashcards</h1>
+    <div class="subtitle">Power BI → SQL → Python</div>
+  </header>
+
+  <div class="deck-picker">
+    <label for="deckSelect">Deck</label>
+    <select id="deckSelect"></select>
+  </div>
+
+  <div class="shuffle-row">
+    <span id="cardPosition">1 / 20</span>
+    <button id="shuffleBtn">Shuffle</button>
+  </div>
+
+  <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+
+  <div class="card-wrap">
+    <div id="card" class="card" role="button" aria-label="Flip card">
+      <div class="card-face">
+        <div class="card-label">Question</div>
+        <div id="cardQuestion" class="card-content"></div>
+        <div class="card-hint">Tap to reveal answer</div>
+      </div>
+      <div class="card-face back">
+        <div class="card-label back">Answer</div>
+        <div id="cardAnswer" class="card-content"></div>
+        <div class="card-hint">Tap to flip back</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="prevBtn">← Prev</button>
+    <button id="nextBtn">Next →</button>
+  </div>
+
+  <div class="controls">
+    <button id="knewBtn" class="btn-good">Knew it</button>
+    <button id="missedBtn" class="btn-bad">Missed</button>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <footer>
+    Tap card to flip. Progress saved locally per deck.
+  </footer>
+</div>
+
+<script>
+// =====================================================================
+// DECK DATA
+// Each deck: { id, track, title, cards: [{ q, a }, ...] }
+// Add new decks here; the picker updates automatically.
+// =====================================================================
+const DECKS = [
+  {
+    id: 'pbi-01',
+    track: 'Power BI',
+    title: 'Deck 1, Foundations',
+    cards: [
+      { q: "What is Power BI in one sentence?",
+        a: "Microsoft's business-intelligence tool that lets you pull data from many sources, transform and model it, and publish interactive dashboards." },
+      { q: "Name the three Power BI products and what each is for.",
+        a: "Desktop (free Windows app, for building reports), Service (powerbi.com cloud, for sharing and refreshing), Mobile (iOS/Android, for viewing)." },
+      { q: "Which Power BI product is used to build reports?",
+        a: "Power BI Desktop." },
+      { q: "Which Power BI product is used to share reports?",
+        a: "Power BI Service (powerbi.com)." },
+      { q: "Which OS does Power BI Desktop run on?",
+        a: "Windows only. Mac users need a VM or cloud Windows." },
+      { q: "What does a .pbix file contain?",
+        a: "The full Power BI report: data, model, and visuals, all in one file." },
+      { q: "What is the difference between .pbix and .pbit?",
+        a: ".pbix includes data; .pbit is a template with no data, just structure." },
+      { q: "What are the 5 stages of the Power BI workflow?",
+        a: "Get Data, Transform, Model, Visualize, Share." },
+      { q: "Which stage does Power Query live in?",
+        a: "Transform." },
+      { q: "Which stage does DAX live in?",
+        a: "Model and Visualize (used for measures and calculated columns)." },
+      { q: "What are the two formula languages in Power BI and what does each do?",
+        a: "M (Power Query) for cleaning/reshaping data; DAX for calculations on the model." },
+      { q: "A 'Dataset' in Power BI is...?",
+        a: "The imported and modeled data. One dataset can power many reports." },
+      { q: "A 'Report' in Power BI is...?",
+        a: "A .pbix with one or more pages of visuals built on top of a dataset." },
+      { q: "A 'Dashboard' in Power BI is...?",
+        a: "A single-page pinboard in the Service that pulls tiles from multiple reports." },
+      { q: "What is a 'Workspace'?",
+        a: "A folder in the Service where datasets, reports, and dashboards live together. Used for team collaboration." },
+      { q: "How does a report get from Desktop to Service?",
+        a: "Click the 'Publish' button in Desktop; it uploads the .pbix to a Service workspace." },
+      { q: "Is Power BI Desktop free?",
+        a: "Yes, free to download and use." },
+      { q: "What is 'Power BI Pro'?",
+        a: "A paid Service license (about $10/user/mo) needed to share reports with other users." },
+      { q: "True or False: You type M code by hand most of the time.",
+        a: "False. You usually build M by clicking in Power Query Editor; the code is generated for you." },
+      { q: "True or False: DAX is similar to Excel formulas.",
+        a: "True. DAX was designed to feel familiar to Excel users but works on table/column references and filter context." }
+    ]
+  }
+];
+
+// =====================================================================
+// STATE
+// =====================================================================
+const state = {
+  deckIdx: 0,
+  cardIdx: 0,
+  order: [],
+  flipped: false,
+  progress: {}  // deckId -> { knew: Set, missed: Set }
+};
+
+function storageKey(deckId) { return `adil-upskill-progress-${deckId}`; }
+
+function loadProgress(deckId) {
+  try {
+    const raw = localStorage.getItem(storageKey(deckId));
+    if (!raw) return { knew: new Set(), missed: new Set() };
+    const obj = JSON.parse(raw);
+    return { knew: new Set(obj.knew || []), missed: new Set(obj.missed || []) };
+  } catch { return { knew: new Set(), missed: new Set() }; }
+}
+
+function saveProgress(deckId) {
+  const p = state.progress[deckId];
+  if (!p) return;
+  localStorage.setItem(storageKey(deckId), JSON.stringify({
+    knew: [...p.knew], missed: [...p.missed]
+  }));
+}
+
+function currentDeck() { return DECKS[state.deckIdx]; }
+function currentCard() {
+  const deck = currentDeck();
+  const actualIdx = state.order[state.cardIdx];
+  return { card: deck.cards[actualIdx], actualIdx };
+}
+
+// =====================================================================
+// RENDER
+// =====================================================================
+function render() {
+  const deck = currentDeck();
+  const { card, actualIdx } = currentCard();
+  document.getElementById('cardQuestion').textContent = card.q;
+  document.getElementById('cardAnswer').textContent = card.a;
+  document.getElementById('cardPosition').textContent = `${state.cardIdx + 1} / ${deck.cards.length}`;
+  const pct = ((state.cardIdx + 1) / deck.cards.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+
+  const cardEl = document.getElementById('card');
+  state.flipped = false;
+  cardEl.classList.remove('flipped');
+
+  document.getElementById('prevBtn').disabled = state.cardIdx === 0;
+  document.getElementById('nextBtn').disabled = state.cardIdx === deck.cards.length - 1;
+
+  renderStats();
+}
+
+function renderStats() {
+  const deck = currentDeck();
+  const p = state.progress[deck.id] || { knew: new Set(), missed: new Set() };
+  const total = deck.cards.length;
+  const seen = p.knew.size + p.missed.size;
+  const el = document.getElementById('stats');
+  el.innerHTML = `Seen: ${seen} / ${total}  •  <span class="good">Knew: ${p.knew.size}</span>  •  <span class="bad">Missed: ${p.missed.size}</span>`;
+}
+
+function populateDeckPicker() {
+  const sel = document.getElementById('deckSelect');
+  sel.innerHTML = '';
+  DECKS.forEach((d, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `${d.track}: ${d.title} (${d.cards.length} cards)`;
+    sel.appendChild(opt);
+  });
+  sel.value = state.deckIdx;
+}
+
+// =====================================================================
+// ACTIONS
+// =====================================================================
+function flip() {
+  state.flipped = !state.flipped;
+  document.getElementById('card').classList.toggle('flipped', state.flipped);
+}
+
+function next() {
+  const deck = currentDeck();
+  if (state.cardIdx < deck.cards.length - 1) {
+    state.cardIdx++;
+    render();
+  }
+}
+
+function prev() {
+  if (state.cardIdx > 0) {
+    state.cardIdx--;
+    render();
+  }
+}
+
+function shuffle() {
+  const deck = currentDeck();
+  state.order = [...Array(deck.cards.length).keys()].sort(() => Math.random() - 0.5);
+  state.cardIdx = 0;
+  render();
+}
+
+function resetOrder() {
+  const deck = currentDeck();
+  state.order = [...Array(deck.cards.length).keys()];
+  state.cardIdx = 0;
+}
+
+function markKnew() {
+  const deck = currentDeck();
+  const { actualIdx } = currentCard();
+  const p = state.progress[deck.id];
+  p.knew.add(actualIdx);
+  p.missed.delete(actualIdx);
+  saveProgress(deck.id);
+  renderStats();
+  if (state.cardIdx < deck.cards.length - 1) next();
+}
+
+function markMissed() {
+  const deck = currentDeck();
+  const { actualIdx } = currentCard();
+  const p = state.progress[deck.id];
+  p.missed.add(actualIdx);
+  p.knew.delete(actualIdx);
+  saveProgress(deck.id);
+  renderStats();
+  if (state.cardIdx < deck.cards.length - 1) next();
+}
+
+function switchDeck(idx) {
+  state.deckIdx = idx;
+  const deck = currentDeck();
+  if (!state.progress[deck.id]) state.progress[deck.id] = loadProgress(deck.id);
+  resetOrder();
+  render();
+}
+
+// =====================================================================
+// INIT + EVENTS
+// =====================================================================
+function init() {
+  populateDeckPicker();
+  DECKS.forEach(d => { state.progress[d.id] = loadProgress(d.id); });
+  resetOrder();
+  render();
+
+  document.getElementById('deckSelect').addEventListener('change', e => switchDeck(parseInt(e.target.value)));
+  document.getElementById('card').addEventListener('click', flip);
+  document.getElementById('prevBtn').addEventListener('click', prev);
+  document.getElementById('nextBtn').addEventListener('click', next);
+  document.getElementById('knewBtn').addEventListener('click', markKnew);
+  document.getElementById('missedBtn').addEventListener('click', markMissed);
+  document.getElementById('shuffleBtn').addEventListener('click', shuffle);
+
+  document.addEventListener('keydown', e => {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); }
+    else if (e.key === 'ArrowRight') next();
+    else if (e.key === 'ArrowLeft') prev();
+    else if (e.key === '1') markMissed();
+    else if (e.key === '2') markKnew();
+  });
+
+  let touchStartX = 0;
+  document.getElementById('card').addEventListener('touchstart', e => {
+    touchStartX = e.touches[0].clientX;
+  }, { passive: true });
+  document.getElementById('card').addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 60) {
+      if (dx < 0) next(); else prev();
+    }
+  }, { passive: true });
+}
+
+init();
+</script>
+</body>
+</html>
